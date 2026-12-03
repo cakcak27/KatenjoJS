@@ -29,6 +29,8 @@ case "$OS" in
     (cd "$WORK/tcl/unix" && ./configure "${COMMON[@]}" && make -j"$JOBS" && make install)
     (cd "$WORK/tk/unix"  && ./configure "${COMMON[@]}" --with-tcl="$OUT/lib" && make -j"$JOBS" && make install)
     # Replace the absolute build-prefix rpath with paths relative to each binary.
+    # `make install` leaves binaries/libraries read-only (mode 555), so make them writable first.
+    chmod u+w "$OUT"/bin/* "$OUT"/lib/*.so
     patchelf --set-rpath '$ORIGIN/../lib' "$OUT/bin/wish9.0" "$OUT/bin/tclsh9.0"
     for so in "$OUT"/lib/*.so; do patchelf --set-rpath '$ORIGIN' "$so"; done
     ;;
@@ -36,6 +38,8 @@ case "$OS" in
     (cd "$WORK/tcl/unix" && ./configure "${COMMON[@]}" && make -j"$JOBS" && make install)
     (cd "$WORK/tk/unix"  && ./configure "${COMMON[@]}" --with-tcl="$OUT/lib" --enable-aqua && make -j"$JOBS" && make install)
     # Make dylib references relative to the executable so the folder is relocatable.
+    # `make install` leaves binaries/libraries read-only (mode 555), so make them writable first.
+    chmod u+w "$OUT"/bin/* "$OUT"/lib/*.dylib
     for f in "$OUT"/bin/wish9.0 "$OUT"/bin/tclsh9.0 "$OUT"/lib/*.dylib; do
       for dep in $(otool -L "$f" | awk '{print $1}' | grep "^$OUT/lib/" || true); do
         install_name_tool -change "$dep" "@executable_path/../lib/$(basename "$dep")" "$f"
