@@ -26,14 +26,14 @@ jobs:
 
       - name: Linux deps
         if: matrix.os == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxft-dev libxss-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxft-dev libxss-dev xvfb patchelf
 
       - name: MSYS2
         if: matrix.os == 'win32'
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
-          install: git make mingw-w64-x86_64-gcc
+          install: git make zip mingw-w64-x86_64-gcc
 
       - run: node scripts/gen-platform-packages.mjs
 

@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Build a relocatable Tcl/Tk 9 into npm/tk-<os>-<cpu>/tk
 # Usage: scripts/build-tk.sh <os> <cpu>      (os: linux | darwin | win32)
-# Windows: run inside MSYS2 MINGW64 shell.
+# Windows: run inside MSYS2 MINGW64 shell (needs: make zip mingw-w64-x86_64-gcc).
+# Linux needs patchelf; the smoke test needs xvfb-run.
 set -euo pipefail
 
 OS="$1"; CPU="$2"
 VER="${TCLTK_VERSION:-9.0.2}"
 TAG="core-${VER//./-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$ROOT/npm/tk-$OS-$CPU/tk"
+PKG="$ROOT/npm/tk-$OS-$CPU"
+OUT="$PKG/tk"
 WORK="$(mktemp -d)"
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 
@@ -16,41 +18,57 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 git clone -q --depth 1 --branch "$TAG" https://github.com/tcltk/tcl.git "$WORK/tcl"
 git clone -q --depth 1 --branch "$TAG" https://github.com/tcltk/tk.git  "$WORK/tk"
 
+# --disable-zipfs: Tcl 9 otherwise appends its script library as a zip to the end of the
+# shared library. install_name_tool (macOS) and patchelf (Linux) cannot safely rewrite such
+# files, and Tk's zip step needs an extra `zip`/minizip tool on Windows. Plain lib/tcl9.0 and
+# lib/tk9.0 directories are found relative to the executable, so the folder stays relocatable.
+COMMON=(--prefix="$OUT" --disable-zipfs)
+
 case "$OS" in
   linux)
-    export LDFLAGS='-Wl,-rpath,$ORIGIN/../lib'
-    (cd "$WORK/tcl/unix" && ./configure --prefix="$OUT" && make -j"$JOBS" && make install)
-    (cd "$WORK/tk/unix"  && ./configure --prefix="$OUT" --with-tcl="$OUT/lib" && make -j"$JOBS" && make install)
+    (cd "$WORK/tcl/unix" && ./configure "${COMMON[@]}" && make -j"$JOBS" && make install)
+    (cd "$WORK/tk/unix"  && ./configure "${COMMON[@]}" --with-tcl="$OUT/lib" && make -j"$JOBS" && make install)
+    # Replace the absolute build-prefix rpath with paths relative to each binary.
+    patchelf --set-rpath '$ORIGIN/../lib' "$OUT/bin/wish9.0" "$OUT/bin/tclsh9.0"
+    for so in "$OUT"/lib/*.so; do patchelf --set-rpath '$ORIGIN' "$so"; done
     ;;
   darwin)
-    (cd "$WORK/tcl/unix" && ./configure --prefix="$OUT" && make -j"$JOBS" && make install)
-    (cd "$WORK/tk/unix"  && ./configure --prefix="$OUT" --with-tcl="$OUT/lib" --enable-aqua && make -j"$JOBS" && make install)
+    (cd "$WORK/tcl/unix" && ./configure "${COMMON[@]}" && make -j"$JOBS" && make install)
+    (cd "$WORK/tk/unix"  && ./configure "${COMMON[@]}" --with-tcl="$OUT/lib" --enable-aqua && make -j"$JOBS" && make install)
     # Make dylib references relative to the executable so the folder is relocatable.
-    for f in "$OUT"/bin/wish9.0 "$OUT"/lib/*.dylib; do
+    for f in "$OUT"/bin/wish9.0 "$OUT"/bin/tclsh9.0 "$OUT"/lib/*.dylib; do
       for dep in $(otool -L "$f" | awk '{print $1}' | grep "^$OUT/lib/" || true); do
         install_name_tool -change "$dep" "@executable_path/../lib/$(basename "$dep")" "$f"
       done
     done
     for d in "$OUT"/lib/*.dylib; do install_name_tool -id "@rpath/$(basename "$d")" "$d"; done
-    codesign --force --sign - "$OUT"/lib/*.dylib "$OUT"/bin/wish9.0
+    codesign --force --sign - "$OUT"/lib/*.dylib "$OUT"/bin/wish9.0 "$OUT"/bin/tclsh9.0
     ;;
   win32)
-    (cd "$WORK/tcl/win" && ./configure --prefix="$OUT" --enable-64bit && make -j"$JOBS" && make install)
-    (cd "$WORK/tk/win"  && ./configure --prefix="$OUT" --enable-64bit --with-tcl="$WORK/tcl/win" && make -j"$JOBS" && make install)
+    (cd "$WORK/tcl/win" && ./configure "${COMMON[@]}" --enable-64bit && make -j"$JOBS" && make install)
+    (cd "$WORK/tk/win"  && ./configure "${COMMON[@]}" --enable-64bit --with-tcl="$WORK/tcl/win" && make -j"$JOBS" && make install)
     # MinGW runtime DLLs next to wish90.exe so it runs outside MSYS2.
     for dll in libgcc_s_seh-1.dll libwinpthread-1.dll; do
-      [ -f "/mingw64/bin/$dll" ] && cp "/mingw64/bin/$dll" "$OUT/bin/" || true
+      if [ -f "/mingw64/bin/$dll" ]; then cp "/mingw64/bin/$dll" "$OUT/bin/"; fi
     done
     ;;
   *) echo "unknown os $OS"; exit 1 ;;
 esac
 
 # Trim what an app never needs at runtime.
-rm -rf "$OUT/include" "$OUT/share/man" "$OUT"/lib/pkgconfig "$OUT"/lib/*.a "$OUT"/lib/*Config.sh
-cp "$WORK/tk/license.terms" "$ROOT/npm/tk-$OS-$CPU/LICENSE.tcltk"
+rm -rf "$OUT/include" "$OUT/share/man" "$OUT"/lib/pkgconfig "$OUT"/lib/*.a "$OUT"/lib/*Config.sh \
+       "$OUT"/lib/tk9.0/demos
+cp "$WORK/tk/license.terms" "$PKG/LICENSE.tcltk"
 
-# Smoke test: must report Tk 9.x
-WISH="$(ls "$OUT"/bin/wish9* "$OUT"/bin/wish90*.exe 2>/dev/null | head -1)"
-echo 'puts [package require Tk]; exit' > "$WORK/v.tcl"
+# Smoke test from a relocated copy, so a leftover absolute path to the build prefix would fail.
+RELOC="$WORK/relocated"
+mv "$OUT" "$RELOC"
+WISH=""
+for c in "$RELOC/bin/wish9.0" "$RELOC/bin/wish90.exe"; do
+  if [ -f "$c" ]; then WISH="$c"; break; fi
+done
+if [ -z "$WISH" ]; then echo "wish not found in $RELOC/bin:"; ls -la "$RELOC/bin"; exit 1; fi
+echo 'puts "Tk [package require Tk] | tcl_library [info library] | tk_library $tk_library"; exit' > "$WORK/v.tcl"
 if [ "$OS" = linux ]; then xvfb-run -a "$WISH" "$WORK/v.tcl"; else "$WISH" "$WORK/v.tcl"; fi
+mv "$RELOC" "$OUT"
 du -sh "$OUT"
