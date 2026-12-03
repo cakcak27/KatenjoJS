@@ -62,7 +62,41 @@ esac
 # Trim what an app never needs at runtime.
 rm -rf "$OUT/include" "$OUT/share/man" "$OUT"/lib/pkgconfig "$OUT"/lib/*.a "$OUT"/lib/*Config.sh \
        "$OUT"/lib/tk9.0/demos
-cp "$WORK/tk/license.terms" "$PKG/LICENSE.tcltk"
+
+# --- Third-party license texts (see THIRD_PARTY_NOTICES.md / OPEN_SOURCE_POLICY.md) ---------
+# Every redistributed component must ship its license text. Fail the build rather than publish
+# a package with a missing notice.
+LIC="$PKG/licenses"
+rm -rf "$LIC" "$PKG/LICENSE.tcltk"; mkdir -p "$LIC"
+cp "$WORK/tcl/license.terms"     "$LIC/tcl.license.terms"
+cp "$WORK/tk/license.terms"      "$LIC/tk.license.terms"
+cp "$WORK/tcl/libtommath/LICENSE" "$LIC/libtommath.LICENSE"   # compiled into / shipped with Tcl
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$PKG/THIRD_PARTY_NOTICES.md"
+
+if [ "$OS" = win32 ]; then
+  # zlib1.dll is the prebuilt copy from Tcl's source tree (compat/zlib).
+  cp "$WORK/tcl/compat/zlib/LICENSE" "$LIC/zlib.LICENSE"
+
+  # Licenses of the MinGW runtime DLLs, taken from the MSYS2 packages that provided them.
+  copy_msys_license() {   # <dest-dir> <candidate MSYS2 license dir names...>
+    local dest="$1"; shift
+    for n in "$@"; do
+      if [ -d "/mingw64/share/licenses/$n" ]; then
+        mkdir -p "$LIC/$dest"; cp -r "/mingw64/share/licenses/$n/." "$LIC/$dest/"; return 0
+      fi
+    done
+    echo "License directory for $dest not found (tried: $*). Available:" >&2
+    ls /mingw64/share/licenses >&2
+    exit 1
+  }
+  if [ -f "$OUT/bin/libgcc_s_seh-1.dll" ]; then
+    copy_msys_license mingw-gcc-libs gcc-libs gcc
+  fi
+  if [ -f "$OUT/bin/libwinpthread-1.dll" ]; then
+    copy_msys_license mingw-winpthreads libwinpthread winpthreads libwinpthread-git winpthreads-git
+  fi
+fi
+echo "Bundled license files:"; find "$LIC" -type f | sed "s#^$PKG/##"
 
 # Smoke test from a relocated copy, so a leftover absolute path to the build prefix would fail.
 RELOC="$WORK/relocated"

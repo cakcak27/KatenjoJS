@@ -39,3 +39,8 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated into platform packages by scripts/build-tk.sh
+npm/*/licenses/
+npm/*/THIRD_PARTY_NOTICES.md
+npm/*/LICENSE.tcltk

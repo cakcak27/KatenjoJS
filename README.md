@@ -79,4 +79,12 @@ Until the platform packages are published, point to a local Tk 9:
 
 Payload is base64(UTF-8). All JS values must go through `tcl()` / `` tclScript`...` ``.
 
-Tcl/Tk is distributed under its BSD-style license (`LICENSE.tcltk` in each platform package).
+## License
+
+KatenjoJS is [MIT](LICENSE) licensed. The prebuilt platform packages redistribute Tcl/Tk 9 (BSD-style
+Tcl/Tk License) and a few small runtime libraries; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Each platform package ships the full license texts in its `licenses/` directory.
+
+Shipping an app built with KatenjoJS? Read [OPEN_SOURCE_POLICY.md](OPEN_SOURCE_POLICY.md): include
+`THIRD_PARTY_NOTICES.md` and `licenses/` with your distribution. No source code disclosure or fee is
+required.

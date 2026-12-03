@@ -1,6 +1,6 @@
 {
   "name": "@katenjojs/tk-win32-x64",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Prebuilt Tcl/Tk 9.0.2 for KatenjoJS (win32-x64)",
   "license": "TCL",
   "os": [
@@ -13,7 +13,8 @@
   "files": [
     "index.cjs",
     "tk/",
-    "LICENSE.tcltk"
+    "licenses/",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "tcltkVersion": "9.0.2",
   "repository": {

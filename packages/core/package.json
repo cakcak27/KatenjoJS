@@ -1,6 +1,6 @@
 {
   "name": "@katenjojs/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Lightweight desktop GUI framework for Node.js 26+ built on Tcl/Tk 9.",
   "type": "module",
   "main": "dist/index.js",
@@ -37,10 +37,10 @@
   },
   "license": "MIT",
   "optionalDependencies": {
-    "@katenjojs/tk-win32-x64": "0.2.0",
-    "@katenjojs/tk-linux-x64": "0.2.0",
-    "@katenjojs/tk-linux-arm64": "0.2.0",
-    "@katenjojs/tk-darwin-x64": "0.2.0",
-    "@katenjojs/tk-darwin-arm64": "0.2.0"
+    "@katenjojs/tk-win32-x64": "0.2.1",
+    "@katenjojs/tk-linux-x64": "0.2.1",
+    "@katenjojs/tk-linux-arm64": "0.2.1",
+    "@katenjojs/tk-darwin-x64": "0.2.1",
+    "@katenjojs/tk-darwin-arm64": "0.2.1"
   }
 }

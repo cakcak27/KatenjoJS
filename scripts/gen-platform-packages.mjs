@@ -25,7 +25,7 @@ for (const p of PLATFORMS) {
     os: [p.os],
     cpu: [p.cpu],
     main: 'index.cjs',
-    files: ['index.cjs', 'tk/', 'LICENSE.tcltk'],
+    files: ['index.cjs', 'tk/', 'licenses/', 'THIRD_PARTY_NOTICES.md'],
     tcltkVersion: TCLTK_VERSION,
     repository: { ...corePkg.repository, directory: pkgDir(p) },
   }, null, 2) + '\n');
