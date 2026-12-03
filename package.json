@@ -1,0 +1,18 @@
+{
+  "name": "katenjojs",
+  "version": "0.1.1",
+  "description": "Native desktop UI for Node.js, powered by Tcl/Tk 9. Build cross-platform apps with JavaScript, no browser engine required.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "example": "node examples/hello.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
