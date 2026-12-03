@@ -1,0 +1,75 @@
+name: build-tk
+
+# Builds prebuilt Tcl/Tk 9 per platform and publishes @katenjojs/tk-<os>-<cpu>
+# plus the main @katenjojs/core package. Trigger by pushing a tag like v0.2.0.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04,     os: linux,  cpu: x64 }   # old glibc = wider compat
+          - { runner: ubuntu-22.04-arm, os: linux,  cpu: arm64 }
+          - { runner: macos-15-intel,   os: darwin, cpu: x64 }
+          - { runner: macos-15,         os: darwin, cpu: arm64 }
+          - { runner: windows-2022,     os: win32,  cpu: x64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+
+      - name: Linux deps
+        if: matrix.os == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxft-dev libxss-dev xvfb
+
+      - name: MSYS2
+        if: matrix.os == 'win32'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: git make mingw-w64-x86_64-gcc
+
+      - run: node scripts/gen-platform-packages.mjs
+
+      - name: Build Tcl/Tk (unix)
+        if: matrix.os != 'win32'
+        run: bash scripts/build-tk.sh ${{ matrix.os }} ${{ matrix.cpu }}
+
+      - name: Build Tcl/Tk (windows)
+        if: matrix.os == 'win32'
+        shell: msys2 {0}
+        run: bash scripts/build-tk.sh ${{ matrix.os }} ${{ matrix.cpu }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tk-${{ matrix.os }}-${{ matrix.cpu }}
+          path: npm/tk-${{ matrix.os }}-${{ matrix.cpu }}
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, registry-url: 'https://registry.npmjs.org' }
+      - uses: actions/download-artifact@v4
+        with: { path: npm, pattern: 'tk-*' }
+      # Not `npm ci`: the optional @katenjojs/tk-* deps are missing from the lockfile
+      # until they exist on the registry, which makes `npm ci` refuse to run.
+      - run: npm install --no-save && npm run build
+      - name: Publish platform packages, then main package
+        env: { NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}' }
+        run: |
+          for d in npm/tk-*; do
+            chmod +x $d/tk/bin/* || true
+            (cd $d && npm publish --access public --provenance)
+          done
+          npm publish -w @katenjojs/core --access public --provenance

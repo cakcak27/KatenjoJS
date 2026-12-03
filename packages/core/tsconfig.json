@@ -1,0 +1,5 @@
+{
+  // Editor + typecheck for src and test. Emitting uses tsconfig.build.json.
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test"]
+}

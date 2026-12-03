@@ -1,0 +1,12 @@
+{
+  "name": "@katenjojs/examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hello": "node --conditions=katenjojs-source hello.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@katenjojs/core": "*"
+  }
+}

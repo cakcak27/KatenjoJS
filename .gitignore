@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output (tsc -> dist/)
+dist/
+*.tsbuildinfo
+
+# Source is TypeScript only: block stray compiled output outside dist/
+packages/*/src/**/*.js
+packages/*/src/**/*.js.map
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.d.ts.map
+packages/*/test/**/*.js
+examples/**/*.js
+
+# README/LICENSE are copied from the repo root into each package on `npm pack`/`publish`
+packages/*/README.md
+packages/*/LICENSE
+
+# Bundled Tcl/Tk binaries produced by scripts/build-tk.sh
+npm/*/tk/
+
+# Packaging
+*.tgz
+
+# Logs & coverage
+npm-debug.log*
+*.log
+coverage/
+
+# Env
+.env
+.env.*
+
+# Editor / OS
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

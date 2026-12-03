@@ -1,0 +1,24 @@
+{
+  "name": "@katenjojs/tk-darwin-arm64",
+  "version": "0.2.0",
+  "description": "Prebuilt Tcl/Tk 9.0.2 for KatenjoJS (darwin-arm64)",
+  "license": "TCL",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "main": "index.cjs",
+  "files": [
+    "index.cjs",
+    "tk/",
+    "LICENSE.tcltk"
+  ],
+  "tcltkVersion": "9.0.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cakcak27/KatenjoJS.git",
+    "directory": "npm/tk-darwin-arm64"
+  }
+}

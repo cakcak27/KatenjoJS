@@ -1,0 +1,46 @@
+{
+  "name": "@katenjojs/core",
+  "version": "0.2.0",
+  "description": "Lightweight desktop GUI framework for Node.js 26+ built on Tcl/Tk 9.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "katenjojs-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "src/bootstrap.tcl"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE']) process.getBuiltinModule('fs').copyFileSync('../../' + f, f)\"",
+    "prepublishOnly": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cakcak27/KatenjoJS.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/cakcak27/KatenjoJS#readme",
+  "bugs": {
+    "url": "https://github.com/cakcak27/KatenjoJS/issues"
+  },
+  "license": "MIT",
+  "optionalDependencies": {
+    "@katenjojs/tk-win32-x64": "0.2.0",
+    "@katenjojs/tk-linux-x64": "0.2.0",
+    "@katenjojs/tk-linux-arm64": "0.2.0",
+    "@katenjojs/tk-darwin-x64": "0.2.0",
+    "@katenjojs/tk-darwin-arm64": "0.2.0"
+  }
+}

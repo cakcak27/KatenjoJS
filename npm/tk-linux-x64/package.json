@@ -1,0 +1,24 @@
+{
+  "name": "@katenjojs/tk-linux-x64",
+  "version": "0.2.0",
+  "description": "Prebuilt Tcl/Tk 9.0.2 for KatenjoJS (linux-x64)",
+  "license": "TCL",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "main": "index.cjs",
+  "files": [
+    "index.cjs",
+    "tk/",
+    "LICENSE.tcltk"
+  ],
+  "tcltkVersion": "9.0.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cakcak27/KatenjoJS.git",
+    "directory": "npm/tk-linux-x64"
+  }
+}

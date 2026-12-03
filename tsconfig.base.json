@@ -1,0 +1,25 @@
+{
+  // Shared compiler options for every workspace. Each workspace has its own tsconfig.json.
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+
+    // Inside this repo `import '@katenjojs/core'` resolves to packages/core/src/index.ts
+    // (see the "katenjojs-source" condition in packages/core/package.json) instead of dist/.
+    "customConditions": ["katenjojs-source"],
+
+    "noEmit": true,
+    "skipLibCheck": true
+  }
+}
